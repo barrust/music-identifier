@@ -42,24 +42,28 @@ def recording_matches(response: dict[str, Any]) -> list[RecordingMatch]:
         recordings = _objects(result, "recordings")
         for recording in recordings or [{}]:
             artists = tuple(
-                name for item in _objects(recording, "artists")
-                if (name := _optional_string(item, "name")) is not None
+                name for item in _objects(recording, "artists") if (name := _optional_string(item, "name")) is not None
             )
-            albums = tuple(dict.fromkeys(
-                title for item in _objects(recording, "releases") + _objects(recording, "releasegroups")
-                if (title := _optional_string(item, "title")) is not None
-            ))
+            albums = tuple(
+                dict.fromkeys(
+                    title
+                    for item in _objects(recording, "releases") + _objects(recording, "releasegroups")
+                    if (title := _optional_string(item, "title")) is not None
+                )
+            )
             duration = recording.get("duration")
             if duration is not None and (isinstance(duration, bool) or not isinstance(duration, (int, float))):
                 raise ValueError("Invalid duration in AcoustID response")
-            matches.append(RecordingMatch(
-                provider="acoustid",
-                acoustid=acoustid,
-                score=float(score) if score is not None else None,
-                recording_id=_optional_string(recording, "id"),
-                title=_optional_string(recording, "title"),
-                artists=artists,
-                albums=albums,
-                duration=duration,
-            ))
+            matches.append(
+                RecordingMatch(
+                    provider="acoustid",
+                    acoustid=acoustid,
+                    score=float(score) if score is not None else None,
+                    recording_id=_optional_string(recording, "id"),
+                    title=_optional_string(recording, "title"),
+                    artists=artists,
+                    albums=albums,
+                    duration=duration,
+                )
+            )
     return matches

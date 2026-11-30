@@ -1,5 +1,6 @@
 """Music identification clients and shared result types."""
 
+from ._version import __version__
 from .exceptions import MusicIdentifierError
 from .models import Match
 from .providers.acoustid import (
@@ -12,6 +13,7 @@ from .providers.acoustid import (
 )
 
 __all__ = [
+    "__version__",
     "AcoustID",
     "Match",
     "RecordingMatch",

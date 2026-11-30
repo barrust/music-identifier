@@ -11,7 +11,12 @@ import requests
 
 import music_identifier.providers.acoustid.client as acoustid_client
 from music_identifier import (
-    AcoustIDAPIError, AcoustID, AcoustIDError, AcoustIDFingerprintError, Match, MusicIdentifierError,
+    AcoustID,
+    AcoustIDAPIError,
+    AcoustIDError,
+    AcoustIDFingerprintError,
+    Match,
+    MusicIdentifierError,
     recording_matches,
 )
 
@@ -49,7 +54,9 @@ else:
             env["PATH"] = directory
             result = subprocess.run(
                 [sys.executable, "-c", script, str(path)],
-                env=env, capture_output=True, text=True,
+                env=env,
+                capture_output=True,
+                text=True,
             )
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -79,13 +86,22 @@ else:
             result = self.client.identify_file(path)
         self.assertEqual(result["results"][0]["id"], "track")
         self.assertEqual(run.call_args.args[0], ["fpcalc", "-json", "--", str(path)])
-        self.assertEqual(post.call_args.kwargs["headers"], {
-            "Acoustid-App-Key": "app-key", "Acoustid-User-Key": "user-key",
-        })
-        self.assertEqual(post.call_args.kwargs["data"], {
-            "duration": 234, "fingerprint": "encoded",
-            "meta": "recordings releases", "format": "json",
-        })
+        self.assertEqual(
+            post.call_args.kwargs["headers"],
+            {
+                "Acoustid-App-Key": "app-key",
+                "Acoustid-User-Key": "user-key",
+            },
+        )
+        self.assertEqual(
+            post.call_args.kwargs["data"],
+            {
+                "duration": 234,
+                "fingerprint": "encoded",
+                "meta": "recordings releases",
+                "format": "json",
+            },
+        )
 
     @patch("music_identifier.providers.acoustid.client.requests.post")
     def test_empty_result_and_optional_user_key(self, post):
@@ -116,9 +132,14 @@ else:
         post.return_value = response({"status": "ok", "results": [{"id": "test-id"}]})
         result = self.client.lookup_track("test-id", metadata=("recordingids", "sources"))
         self.assertEqual(result["results"][0]["id"], "test-id")
-        self.assertEqual(post.call_args.kwargs["data"], {
-            "trackid": "test-id", "meta": "recordingids sources", "format": "json",
-        })
+        self.assertEqual(
+            post.call_args.kwargs["data"],
+            {
+                "trackid": "test-id",
+                "meta": "recordingids sources",
+                "format": "json",
+            },
+        )
         self.client.lookup(120, "fp", metadata=())
         self.assertNotIn("meta", post.call_args.kwargs["data"])
         with self.assertRaises(ValueError):
@@ -149,12 +170,20 @@ else:
         identify.return_value = {
             "status": "ok",
             "results": [
-                {"id": "acoustid-1", "score": 0.98, "recordings": [
-                    {"id": "recording-1", "title": "Track", "duration": 234,
-                     "artists": [{"name": "Artist A"}, {"name": "Artist B"}],
-                     "releases": [{"title": "Album A"}, {"title": "Album B"}, {"title": "Album A"}]},
-                    {"id": "recording-2", "title": "Other Version"},
-                ]},
+                {
+                    "id": "acoustid-1",
+                    "score": 0.98,
+                    "recordings": [
+                        {
+                            "id": "recording-1",
+                            "title": "Track",
+                            "duration": 234,
+                            "artists": [{"name": "Artist A"}, {"name": "Artist B"}],
+                            "releases": [{"title": "Album A"}, {"title": "Album B"}, {"title": "Album A"}],
+                        },
+                        {"id": "recording-2", "title": "Other Version"},
+                    ],
+                },
                 {"id": "acoustid-2", "score": 0.8},
             ],
         }
@@ -166,8 +195,9 @@ else:
         self.assertEqual((first.title, first.artist, first.album), ("Track", "Artist A, Artist B", "Album A"))
         self.assertEqual(first.artists, ("Artist A", "Artist B"))
         self.assertEqual(first.albums, ("Album A", "Album B"))
-        self.assertEqual((first.acoustid, first.recording_id, first.score, first.duration),
-                         ("acoustid-1", "recording-1", 0.98, 234))
+        self.assertEqual(
+            (first.acoustid, first.recording_id, first.score, first.duration), ("acoustid-1", "recording-1", 0.98, 234)
+        )
         self.assertEqual(matches[1].title, "Other Version")
         self.assertIsNone(matches[2].title)
         self.assertEqual(matches[2].acoustid, "acoustid-2")
@@ -176,21 +206,27 @@ else:
         identify.assert_called_once_with("track.ogg")
 
     def test_parse_recording_matches_validates_shape(self):
-        response_data = {"status": "ok", "results": [
-            {"id": "id", "recordings": [{"title": "Song", "releasegroups": [{"title": "Album"}]}]},
-        ]}
+        response_data = {
+            "status": "ok",
+            "results": [
+                {"id": "id", "recordings": [{"title": "Song", "releasegroups": [{"title": "Album"}]}]},
+            ],
+        }
         self.assertEqual(recording_matches(response_data)[0].album, "Album")
         for invalid in (
-            {}, {"status": "error", "results": []},
+            {},
+            {"status": "error", "results": []},
             {"status": "ok", "results": [{"recordings": "invalid"}]},
             {"status": "ok", "results": [{"recordings": [{"artists": [None]}]}]},
             {"status": "ok", "results": [{"score": "bad"}]},
         ):
             with self.assertRaises(ValueError):
                 recording_matches(invalid)
-        with patch.object(self.client, "identify_file", return_value={"status": "ok", "results": [None]}):
-            with self.assertRaisesRegex(AcoustIDError, "invalid recording metadata"):
-                self.client.recognize("song")
+        with (
+            patch.object(self.client, "identify_file", return_value={"status": "ok", "results": [None]}),
+            self.assertRaisesRegex(AcoustIDError, "invalid recording metadata"),
+        ):
+            self.client.recognize("song")
 
     @patch("music_identifier.providers.acoustid.client.requests.post")
     def test_http_error_preserves_service_error_and_fallback(self, post):
