@@ -4,6 +4,8 @@ A Python client and command-line tool for identifying local audio. The first sup
 
 The public AcoustID service is free for **non-commercial use**. See its [usage guidelines](https://acoustid.org/webservice). Matches depend on the AcoustID and MusicBrainz databases.
 
+The wrapper is licensed under the [MIT license](LICENSE); that license does not change the terms of third-party services.
+
 ## Setup
 
 Python 3.10 or later is required. Install Chromaprint's `fpcalc` and ensure it is on `PATH`. On Debian/Ubuntu:
@@ -36,6 +38,7 @@ AcoustID says the user key is optional until January 1, 2027, when it becomes re
 ```sh
 music-identify ~/path/to/track.ogg --provider acoustid
 music-identify ~/path/to/track.ogg --provider acoustid --format clean
+music-identify --version
 ```
 
 AcoustID is the default and currently the only provider. By default (or with `--format raw`), the command prints the service's unmodified JSON response; `"results": []` means no match. With `--format clean`, it prints a JSON array with one object per recording candidate:
@@ -111,3 +114,19 @@ python -m unittest discover -s tests -v
 ```
 
 Tests mock the network; they do not verify your key.
+
+## Release preparation
+
+CI tests Python 3.10–3.14 and builds and checks both distributions. The package version is defined in `music_identifier/_version.py` and is also exposed as `music_identifier.__version__`. To validate a release locally:
+
+```sh
+python -m pip install -e ".[dev]"
+python -m ruff check .
+python -m ruff format --check .
+python -m build
+python -m twine check dist/*
+```
+
+Ruff uses a 120-character line length. Run `python -m ruff format .` to apply formatting.
+
+Publishing is not configured or automatic. Before a first release, confirm the PyPI name is available and set up a PyPI project and [Trusted Publishing](https://docs.pypi.org/trusted-publishers/); the repository URLs currently point to a private GitHub repository.

@@ -8,8 +8,9 @@ import os
 import subprocess
 import threading
 import time
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 import requests
 from dotenv import dotenv_values
@@ -41,10 +42,21 @@ class AcoustIDFingerprintError(AcoustIDError):
 
 
 DEFAULT_METADATA = ("recordings", "releases")
-VALID_METADATA = frozenset({
-    "recordings", "recordingids", "releases", "releaseids", "releasegroups",
-    "releasegroupids", "tracks", "compress", "usermeta", "sources", "isrcs",
-})
+VALID_METADATA = frozenset(
+    {
+        "recordings",
+        "recordingids",
+        "releases",
+        "releaseids",
+        "releasegroups",
+        "releasegroupids",
+        "tracks",
+        "compress",
+        "usermeta",
+        "sources",
+        "isrcs",
+    }
+)
 
 
 def _metadata_fields(metadata: Iterable[str]) -> str:
@@ -69,11 +81,13 @@ class AcoustID:
         fingerprint_timeout: float = 120,
     ) -> None:
         values = dotenv_values(env_file) if env_file is not None else {}
-        self._api_key = api_key if api_key is not None else (
-            os.environ.get("ACOUSTID_API_KEY") or values.get("ACOUSTID_API_KEY")
+        self._api_key = (
+            api_key if api_key is not None else (os.environ.get("ACOUSTID_API_KEY") or values.get("ACOUSTID_API_KEY"))
         )
-        self._user_key = user_key if user_key is not None else (
-            os.environ.get("ACOUSTID_USER_KEY") or values.get("ACOUSTID_USER_KEY")
+        self._user_key = (
+            user_key
+            if user_key is not None
+            else (os.environ.get("ACOUSTID_USER_KEY") or values.get("ACOUSTID_USER_KEY"))
         )
         if not self._api_key or not self._api_key.strip():
             raise ValueError("Set ACOUSTID_API_KEY to your AcoustID application key")
@@ -167,7 +181,11 @@ class AcoustID:
             response.raise_for_status()
         except requests.RequestException as exc:
             raise AcoustIDError(f"AcoustID request failed: {exc}") from exc
-        if not isinstance(payload, dict) or payload.get("status") != "ok" or not isinstance(payload.get("results"), list):
+        if (
+            not isinstance(payload, dict)
+            or payload.get("status") != "ok"
+            or not isinstance(payload.get("results"), list)
+        ):
             raise AcoustIDError("AcoustID returned an invalid response")
         return payload
 
@@ -179,17 +197,13 @@ class AcoustID:
             raise ValueError("A duration of at least one second and non-empty fingerprint are required")
         return self._lookup({"duration": int(duration), "fingerprint": fingerprint}, metadata)
 
-    def lookup_track(
-        self, track_id: str, *, metadata: Iterable[str] = DEFAULT_METADATA
-    ) -> dict[str, Any]:
+    def lookup_track(self, track_id: str, *, metadata: Iterable[str] = DEFAULT_METADATA) -> dict[str, Any]:
         """Look up a known AcoustID track ID."""
         if not isinstance(track_id, str) or not track_id.strip():
             raise ValueError("An AcoustID track ID is required")
         return self._lookup({"trackid": track_id}, metadata)
 
-    def identify_file(
-        self, path: str | Path, *, metadata: Iterable[str] = DEFAULT_METADATA
-    ) -> dict[str, Any]:
+    def identify_file(self, path: str | Path, *, metadata: Iterable[str] = DEFAULT_METADATA) -> dict[str, Any]:
         """Fingerprint a local file and look it up in AcoustID."""
         metadata = tuple(metadata) if not isinstance(metadata, str) else metadata
         _metadata_fields(metadata)

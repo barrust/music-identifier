@@ -5,19 +5,25 @@ import json
 import sys
 from dataclasses import asdict
 
+from ._version import __version__
 from .exceptions import MusicIdentifierError
 from .providers.acoustid import AcoustID
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Identify a local audio file")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("path", help="Path to the audio file")
     parser.add_argument(
-        "--provider", choices=("acoustid",), default="acoustid",
+        "--provider",
+        choices=("acoustid",),
+        default="acoustid",
         help="Recognition provider (default: acoustid)",
     )
     parser.add_argument(
-        "--format", choices=("raw", "clean"), default="raw",
+        "--format",
+        choices=("raw", "clean"),
+        default="raw",
         help="Output raw provider JSON (default) or cleaned recording matches as JSON",
     )
     args = parser.parse_args()
@@ -25,10 +31,7 @@ def main() -> int:
         client = AcoustID()
         if args.format == "clean":
             matches = client.recognize(args.path)
-            result = [
-                {**asdict(match), "artist": match.artist, "album": match.album}
-                for match in matches
-            ]
+            result = [{**asdict(match), "artist": match.artist, "album": match.album} for match in matches]
         else:
             result = client.identify_file(args.path)
     except (MusicIdentifierError, ValueError, OSError) as exc:
