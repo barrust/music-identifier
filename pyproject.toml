@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "music-identifier"
+version = "0.1.0"
+description = "Python clients for music identification services"
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.28,<3",
+    "python-dotenv>=1,<2",
+]
+
+[project.scripts]
+music-identify = "music_identifier.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["music_identifier", "music_identifier.*"]
+
+[tool.setuptools.package-data]
+music_identifier = ["py.typed"]
