@@ -113,7 +113,13 @@ This wrapper covers fingerprint and track-ID lookups, not submissions or user-ke
 python -m unittest discover -s tests -v
 ```
 
-Tests mock the network; they do not verify your key.
+Tests mock the network by default; they do not verify your key. When `fpcalc` is available, the integration test generates a WAV file and verifies real fingerprinting and the lookup request. It skips if `fpcalc` is missing; set `REQUIRE_FPCALC=1` to make its absence a failure, as CI does.
+
+For an optional live AcoustID lookup, install `fpcalc`, set `ACOUSTID_LIVE_TEST=1`, and export `ACOUSTID_API_KEY` and, when required by AcoustID, `ACOUSTID_USER_KEY` in the environment. This sends a fingerprint of generated audio to the service; it does not assert that a match exists. The live test does not read keys from `.env` and is not run in CI:
+
+```sh
+ACOUSTID_LIVE_TEST=1 python -m unittest discover -s tests -p test_fpcalc_integration.py -v
+```
 
 ## Release preparation
 
@@ -130,3 +136,4 @@ python -m twine check dist/*
 Ruff uses a 120-character line length. Run `python -m ruff format .` to apply formatting.
 
 Publishing is not configured or automatic. Before a first release, confirm the PyPI name is available and set up a PyPI project and [Trusted Publishing](https://docs.pypi.org/trusted-publishers/); the repository URLs currently point to a private GitHub repository.
+See the [changelog](CHANGELOG.md) for release history.
