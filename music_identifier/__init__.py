@@ -11,6 +11,7 @@ from .providers.acoustid import (
     RecordingMatch,
     recording_matches,
 )
+from .providers.audd import AudD, AudDAPIError, AudDError, AudDMatch, audd_matches
 
 __all__ = [
     "__version__",
@@ -22,4 +23,9 @@ __all__ = [
     "AcoustIDError",
     "AcoustIDAPIError",
     "AcoustIDFingerprintError",
+    "AudD",
+    "AudDError",
+    "AudDAPIError",
+    "AudDMatch",
+    "audd_matches",
 ]
