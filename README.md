@@ -1,6 +1,8 @@
 # Music Identifier
 
-A Python client and command-line tool for identifying local audio. The first supported provider is [AcoustID](https://acoustid.org/). Chromaprint generates a fingerprint locally; only the fingerprint and duration are sent to AcoustID, not the audio file.
+A Python client and command-line tool for identifying local audio using [AcoustID](https://acoustid.org/) or [AudD](https://audd.io/).
+
+AcoustID uses Chromaprint to generate a fingerprint locally; only the fingerprint and duration are sent, not the audio file. AudD uploads the audio file to its service and may charge for requests; see its [pricing and terms](https://audd.io/) before using it.
 
 The public AcoustID service is free for **non-commercial use**. See its [usage guidelines](https://acoustid.org/webservice). Matches depend on the AcoustID and MusicBrainz databases.
 
@@ -8,7 +10,7 @@ The wrapper is licensed under the [MIT license](LICENSE); that license does not 
 
 ## Setup
 
-Python 3.10 or later is required. Install Chromaprint's `fpcalc` and ensure it is on `PATH`. On Debian/Ubuntu:
+Python 3.10 or later is required. To use AcoustID, install Chromaprint's `fpcalc` and ensure it is on `PATH`. On Debian/Ubuntu:
 
 ```sh
 sudo apt install libchromaprint-tools python3-venv
@@ -22,7 +24,7 @@ source .venv/bin/activate
 python -m pip install -e .
 ```
 
-Chromaprint is only needed when fingerprinting a local file with AcoustID. Importing the package, constructing the client, and looking up an existing fingerprint or AcoustID do not require `fpcalc`. If it is unavailable when fingerprinting, the client raises `AcoustIDFingerprintError`. Other providers should not require AcoustID's fingerprinting tool.
+Chromaprint is only needed when fingerprinting a local file with AcoustID. Importing the package, constructing the client, and looking up an existing fingerprint or AcoustID do not require `fpcalc`. If it is unavailable when fingerprinting, the client raises `AcoustIDFingerprintError`. AudD does not require `fpcalc`.
 
 Register an [AcoustID application](https://acoustid.org/new-application) for an application key. Obtain your separate user key from your [AcoustID API key page](https://acoustid.org/api-key). Add both to `.env` in the current working directory:
 
@@ -33,15 +35,18 @@ ACOUSTID_USER_KEY=your_user_key
 
 AcoustID says the user key is optional until January 1, 2027, when it becomes required for lookups. Keep keys private; `.env` is ignored by Git. Environment variables take precedence over `.env`, and explicit constructor arguments take precedence over both.
 
+For AudD, [obtain an API token](https://dashboard.audd.io/) and set `AUDD_API_KEY` in the environment or `.env`. The same precedence rules apply. You only need credentials for the provider you use.
+
 ## Command line
 
 ```sh
 music-identify ~/path/to/track.ogg --provider acoustid
 music-identify ~/path/to/track.ogg --provider acoustid --format clean
+music-identify ~/path/to/clip.ogg --provider audd --format clean
 music-identify --version
 ```
 
-AcoustID is the default and currently the only provider. By default (or with `--format raw`), the command prints the service's unmodified JSON response; `"results": []` means no match. With `--format clean`, it prints a JSON array with one object per recording candidate:
+AcoustID is the default provider. By default (or with `--format raw`), the command prints the service's unmodified JSON response; `"results": []` means no AcoustID match, while AudD returns `"result": null` for no match. With `--format clean`, it prints a JSON array with one object per recording candidate:
 
 ```json
 [
@@ -106,6 +111,24 @@ except AcoustIDFingerprintError as exc:
 If AcoustID reports `invalid API key`, check that `ACOUSTID_API_KEY` is the application key, not your personal user key. Put the personal key in `ACOUSTID_USER_KEY`. Environment variables override values in `.env`, so also check for stale exported values without sharing them.
 
 This wrapper covers fingerprint and track-ID lookups, not submissions or user-key linking.
+
+### AudD
+
+```python
+from music_identifier import AudD, AudDAPIError
+
+client = AudD()  # Reads AUDD_API_KEY from the environment or .env
+try:
+    matches = client.recognize("clip.ogg")
+    for match in matches:
+        print(match.title, match.artist, match.album, match.song_link)
+except AudDAPIError as exc:
+    print(exc.code, exc.message)
+```
+
+`AudD("token", env_file=None)` supplies a token explicitly and disables reading `.env`. `identify_file(path)` returns the original response dictionary, and `audd_matches(response)` converts a successful response to a list of `AudDMatch` objects (empty for no match). The standard endpoint returns at most one match. `AudDMatch` extends `Match` with `release_date`, `label`, `timecode`, and `song_link`. The service's artist string is retained as a single `artists` entry rather than splitting it; `duration` is `None` because the standard response does not provide it. The timecode is the position of the recognized fragment in the song, not its duration.
+
+AudD uploads the supplied file; do not send audio you are not permitted to share. Its [standard endpoint](https://docs.audd.io/) accepts files up to 10 MB and is intended for short clips; it recognizes only the first 12 seconds. This client does not trim files or implement the enterprise or streaming endpoints. AudD can charge for requests; consult its current pricing. `AudDAPIError` exposes service error details and extends `AudDError`, which also covers network and malformed-response errors. Invalid configuration raises `ValueError`, and file access errors raise `OSError`.
 
 ## Tests
 

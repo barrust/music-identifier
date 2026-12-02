@@ -8,6 +8,7 @@ from dataclasses import asdict
 from ._version import __version__
 from .exceptions import MusicIdentifierError
 from .providers.acoustid import AcoustID
+from .providers.audd import AudD
 
 
 def main() -> int:
@@ -16,7 +17,7 @@ def main() -> int:
     parser.add_argument("path", help="Path to the audio file")
     parser.add_argument(
         "--provider",
-        choices=("acoustid",),
+        choices=("acoustid", "audd"),
         default="acoustid",
         help="Recognition provider (default: acoustid)",
     )
@@ -28,7 +29,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     try:
-        client = AcoustID()
+        client = AcoustID() if args.provider == "acoustid" else AudD()
         if args.format == "clean":
             matches = client.recognize(args.path)
             result = [{**asdict(match), "artist": match.artist, "album": match.album} for match in matches]
