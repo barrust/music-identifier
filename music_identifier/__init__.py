@@ -12,6 +12,14 @@ from .providers.acoustid import (
     recording_matches,
 )
 from .providers.audd import AudD, AudDAPIError, AudDError, AudDMatch, audd_matches
+from .providers.audiotag import (
+    AudioTag,
+    AudioTagAPIError,
+    AudioTagConversionError,
+    AudioTagError,
+    AudioTagMatch,
+    audiotag_matches,
+)
 
 __all__ = [
     "__version__",
@@ -28,4 +36,10 @@ __all__ = [
     "AudDAPIError",
     "AudDMatch",
     "audd_matches",
+    "AudioTag",
+    "AudioTagError",
+    "AudioTagAPIError",
+    "AudioTagConversionError",
+    "AudioTagMatch",
+    "audiotag_matches",
 ]
