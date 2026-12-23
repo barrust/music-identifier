@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-23)
 
 - Add AudioTag recognition support to the Python API and CLI, with ffmpeg conversion of the analyzed window.
 - Add AudD standard recognition support to the Python API and CLI.
